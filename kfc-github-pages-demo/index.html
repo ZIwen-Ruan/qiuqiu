@@ -1,4 +1,9 @@
-<!doctype html>
+<const toys=assets.map
+  const toys=assets.map((src,i)=>{const e
+<script>
+running=false;toys.forEach((a,i)=>Object.assign(a,{x:43+i*67,y:242-(i%2)*9,vx:(i-1.5)*.16,r:25,mass:.85+i*.12,angle:[-18,9,-11,16][i],spin:(i-1.5)*.025}));
+function independent(t){const d=Math.min((t-last)/16.67,2),q=bounds();last=t;for(const a of toys){a.vx+=(gravity.x*.22/a.mass)*d;a.vy+=(gravity.y*.22/a.mass)*d;a.vx*=.985;a.vy*=.985;a.angle+=a.spin*d;a.spin*=.988;a.x+=a.vx*d;a.y+=a.vy*d;if(a.x<a.r){a.x=a.r;a.vx*=-.62;a.spin-=a.vy*.018}if(a.x>q.w-a.r){a.x=q.w-a.r;a.vx*=-.62;a.spin+=a.vy*.018}if(a.y<a.r){a.y=a.r;a.vy*=-.55}if(a.y>q.h-a.r-9){a.y=q.h-a.r-9;a.vy*=-.48;a.spin+=a.vx*.02}}for(let i=0;i<toys.length;i++)for(let j=i+1;j<toys.length;j++){const a=toys[i],z=toys[j],x=z.x-a.x,y=z.y-a.y,l=Math.hypot(x,y)||1,m=a.r+z.r;if(l<m){const nx=x/l,ny=y/l,o=(m-l)+.8,sa=o*z.mass/(a.mass+z.mass),sb=o*a.mass/(a.mass+z.mass);a.x-=nx*sa;a.y-=ny*sa;z.x+=nx*sb;z.y+=ny*sb;const v=(z.vx-a.vx)*nx+(z.vy-a.vy)*ny;if(v<0){const p=-(1.04*v)/(1/a.mass+1/z.mass);a.vx-=p*nx/a.mass;a.vy-=p*ny/a.mass;z.vx+=p*nx/z.mass;z.vy+=p*ny/z.mass;a.spin-=p*.018;z.spin+=p*.018}}}for(const a of toys)a.el.style.transform='translate('+(a.x-a.r)+'px,'+(a.y-a.r)+'px) rotate('+a.angle+'deg)';requestAnimationFrame(independent)}requestAnimationFrame(independent);
+</script>!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
