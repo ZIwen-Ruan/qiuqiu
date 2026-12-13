@@ -69,11 +69,19 @@ function matterLoop(now) {
   const dt = Math.min(32, now - lastMatterFrame);
   lastMatterFrame = now;
 
-  /* 忽略中性姿态下的陀螺仪噪声。 */
-  const neutralY = .2;
-  const targetX = Math.abs(raw.x) < .035 ? 0 : raw.x;
-  const targetY = Math.abs(raw.y - neutralY) < .04 ? neutralY : raw.y;
-  const deviceIsTilted = targetX !== 0 || targetY !== neutralY;
+  /*
+    竖屏的中性姿态固定向屏幕下方施加重力。
+    raw.x / raw.y 是相对开启动作感应时的倾角；小于约 3° 的偏差
+    视为手持噪声，避免玩具长期被推向一侧。
+  */
+  const neutralSensorY = .2;
+  const tiltX = raw.x;
+  const tiltY = raw.y - neutralSensorY;
+  const activeTiltX = Math.abs(tiltX) < .12 ? 0 : tiltX;
+  const activeTiltY = Math.abs(tiltY) < .12 ? 0 : tiltY;
+  const targetX = activeTiltX;
+  const targetY = .62 + activeTiltY;
+  const deviceIsTilted = activeTiltX !== 0 || activeTiltY !== 0;
 
   engine.gravity.x += (targetX - engine.gravity.x) * .18;
   engine.gravity.y += (targetY - engine.gravity.y) * .18;
