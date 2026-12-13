@@ -5,6 +5,93 @@ const toys=['toy-1.png','toy-2.png','toy-3.png','toy-4.png'].map((src,i)=>{let e
 function hit(n){if(!ac||ac.state!='running'||n<.32||performance.now()-lastHit<85)return;lastHit=performance.now();let o=ac.createOscillator(),v=ac.createGain();o.type='sine';o.frequency.value=280+clamp(n*330,0,600);v.gain.setValueAtTime(.045,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.075);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}
 function step(){let W=box.clientWidth,H=box.clientHeight;g.x+=(raw.x-g.x)*.16;g.y+=(raw.y-g.y)*.16;for(let a of toys){a.vx+=g.x*.26;a.vy+=g.y*.26;a.vx*=a.d;a.vy*=a.d;a.x+=a.vx;a.y+=a.vy;a.a+=a.w;a.w*=a.sd;if(a.x<a.r||a.x>W-a.r){a.x=clamp(a.x,a.r,W-a.r);hit(Math.abs(a.vx));a.vx*=-a.re;a.w+=a.vy*.021}if(a.y<a.r||a.y>H-a.r-9){a.y=clamp(a.y,a.r,H-a.r-9);hit(Math.abs(a.vy));a.vy*=-a.re;a.w-=a.vx*.021}if(Math.abs(a.vx)<.018&&Math.abs(a.vy)<.03&&Math.abs(a.w)<.012){a.vx=0;a.vy=0;a.w=0}}for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){let a=toys[i],b=toys[j],x=b.x-a.x,y=b.y-a.y,l=Math.hypot(x,y)||1,R=a.r+b.r;if(l<R){let X=x/l,Y=y/l,ma=1/a.m,mb=1/b.m,o=R-l+.5;a.x-=X*o*ma/(ma+mb);a.y-=Y*o*ma/(ma+mb);b.x+=X*o*mb/(ma+mb);b.y+=Y*o*mb/(ma+mb);let q=(b.vx-a.vx)*X+(b.vy-a.vy)*Y;if(q<0){let p=-(1+Math.min(a.re,b.re))*q/(ma+mb);a.vx-=p*X*ma;a.vy-=p*Y*ma;b.vx+=p*X*mb;b.vy+=p*Y*mb;a.w-=p*.022;b.w+=p*.022;hit(Math.abs(p))}}}for(let a of toys){a.e.style.transform='translate3d('+(a.x-a.r)+'px,'+(a.y-a.r)+'px,0) rotate('+a.a+'deg)';a.s.style.transform='translate3d('+(a.x-26)+'px,'+(a.y+a.r-7)+'px,0)'}}function loop(t){acc+=Math.min(42,t-last);last=t;while(acc>=8.333){step();acc-=8.333}shine.x+=(raw.x*11-shine.x)*.065;shine.y+=(raw.y*8-shine.y)*.065;G.style.setProperty('--x',shine.x+'px');G.style.setProperty('--y',shine.y+'px');requestAnimationFrame(loop)}requestAnimationFrame(loop);
 btn.onclick=async()=>{try{if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!='granted')throw 0;ac=ac||new(window.AudioContext||window.webkitAudioContext)();await ac.resume();zero=null;window.addEventListener('deviceorientation',e=>{if(!zero)zero={x:e.gamma||0,y:e.beta||0};raw.x=clamp(((e.gamma||0)-zero.x)/25,-1,1);raw.y=clamp(((e.beta||0)-zero.y)/32+.2,-.18,1)},{passive:true});btn.textContent='重力感应已开启';hint.textContent='已校准姿态 · 萌粒碰撞与亚克力高光会同步响应'}catch(e){hint.textContent='未获得传感器权限，请在浏览器允许“动作与方向访问”'}}
-</script><script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script><script>
-const nativeRAF=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;const {Engine,World,Bodies,Body,Composite,Events}=Matter,engine=Engine.create({enableSleeping:true,positionIterations:10,velocityIterations:8});engine.gravity.scale=.0011;const walls=[Bodies.rectangle(150,-10,320,20,{isStatic:true}),Bodies.rectangle(150,340,320,20,{isStatic:true,friction:.8}),Bodies.rectangle(-10,165,20,350,{isStatic:true}),Bodies.rectangle(310,165,20,350,{isStatic:true})];World.add(engine.world,walls);const physical=toys.map((t,i)=>{let b=Bodies.circle([44,124,202,264][i],[70,140,210,270][i],[22,29,25,27][i],{restitution:[.48,.38,.44,.4][i],friction:.42,frictionAir:.018,density:[.001,.0017,.0012,.0015][i],sleepThreshold:30});Body.setAngle(b,[-.25,.15,-.18,.22][i]);World.add(engine.world,b);return{t,b}});Events.on(engine,'collisionStart',e=>e.pairs.forEach(p=>hit(Math.hypot(p.bodyA.velocity.x-p.bodyB.velocity.x,p.bodyA.velocity.y-p.bodyB.velocity.y))));let mlast=performance.now(),macc=0;function matterLoop(now){macc+=Math.min(42,now-mlast);mlast=now;while(macc>=8.333){engine.gravity.x+=((raw.x)-engine.gravity.x)*.14;engine.gravity.y+=((raw.y)-engine.gravity.y)*.14;Engine.update(engine,8.333);macc-=8.333}physical.forEach(({t,b})=>{t.el.style.transform='translate3d('+(b.position.x-t.r)+'px,'+(b.position.y-t.r)+'px,0) rotate('+b.angle+'rad)';t.s.style.transform='translate3d('+(b.position.x-26)+'px,'+(b.position.y+t.r-7)+'px,0)'});nativeRAF(matterLoop)}nativeRAF(matterLoop);
-</script><script>if(!window.Matter){window.requestAnimationFrame=nativeRAF;nativeRAF(loop);hint.textContent='兼容物理模式已启用'}else{document.querySelector('.shell').style.transform='translateY(-6px)';engine.enableSleeping=false;let base;window.addEventListener('deviceorientation',e=>{if(!base)base={x:e.gamma||0,y:e.beta||0};raw.x=Math.max(-1,Math.min(1,((e.gamma||0)-base.x)/18));raw.y=Math.max(-.18,Math.min(1,((e.beta||0)-base.y)/24+.2));physical.forEach(({b})=>Matter.Sleeping.set(b,false))},{passive:true});function fixedMatter(){engine.gravity.scale=.0033;engine.gravity.x+=(raw.x-engine.gravity.x)*.22;engine.gravity.y+=(raw.y-engine.gravity.y)*.22;Engine.update(engine,16.666);physical.forEach(({t,b})=>{t.e.style.transform='translate3d('+(b.position.x-t.r)+'px,'+(b.position.y-t.r)+'px,0) rotate('+b.angle+'rad)';t.s.style.transform='translate3d('+(b.position.x-26)+'px,'+(b.position.y+t.r-7)+'px,0)'});nativeRAF(fixedMatter)}nativeRAF(fixedMatter)}</script></html>
+</script><script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
+<script>
+/* Matter.js：物理中心与 PNG 视觉中心统一，避免底部裁切 */
+const nativeRAF = window.requestAnimationFrame;
+window.requestAnimationFrame = () => 0;
+
+const { Engine, World, Bodies, Body, Events, Sleeping } = Matter;
+const engine = Engine.create({
+  enableSleeping: false,
+  positionIterations: 10,
+  velocityIterations: 8,
+  constraintIterations: 3
+});
+engine.gravity.scale = .0029;
+
+const physical = toys.map((t, i) => {
+  const body = Bodies.circle(
+    [44, 124, 202, 264][i],
+    [70, 140, 210, 270][i],
+    [22, 29, 25, 27][i],
+    {
+      restitution: [.48, .38, .44, .40][i],
+      friction: .42,
+      frictionAir: .020,
+      density: [.001, .0017, .0012, .0015][i]
+    }
+  );
+  Body.setAngle(body, [-.25, .15, -.18, .22][i]);
+  World.add(engine.world, body);
+  return { t, body };
+});
+
+Events.on(engine, 'collisionStart', event => {
+  event.pairs.forEach(pair => {
+    hit(Math.hypot(
+      pair.bodyA.velocity.x - pair.bodyB.velocity.x,
+      pair.bodyA.velocity.y - pair.bodyB.velocity.y
+    ));
+  });
+});
+
+/* 以 64×76 PNG 的真实中心为基准，而不是以圆形碰撞半径定位。 */
+const sprite = { halfW: 32, halfH: 38 };
+const safeBounds = {
+  left: sprite.halfW,
+  right: 300 - sprite.halfW,
+  top: sprite.halfH,
+  bottom: 330 - sprite.halfH
+};
+
+function keepSpriteInside(body) {
+  let { x, y } = body.position;
+  let { x: vx, y: vy } = body.velocity;
+  let hitEdge = false;
+
+  if (x < safeBounds.left) { x = safeBounds.left; vx = Math.abs(vx) * .42; hitEdge = true; }
+  if (x > safeBounds.right) { x = safeBounds.right; vx = -Math.abs(vx) * .42; hitEdge = true; }
+  if (y < safeBounds.top) { y = safeBounds.top; vy = Math.abs(vy) * .42; hitEdge = true; }
+  if (y > safeBounds.bottom) { y = safeBounds.bottom; vy = -Math.abs(vy) * .42; hitEdge = true; }
+
+  if (hitEdge) {
+    Body.setPosition(body, { x, y });
+    Body.setVelocity(body, { x: vx, y: vy });
+  }
+}
+
+let lastMatterFrame = performance.now();
+function matterLoop(now) {
+  const dt = Math.min(32, now - lastMatterFrame);
+  lastMatterFrame = now;
+
+  engine.gravity.x += (raw.x - engine.gravity.x) * .18;
+  engine.gravity.y += (raw.y - engine.gravity.y) * .18;
+  Engine.update(engine, dt || 16.666);
+
+  physical.forEach(({ t, body }) => {
+    Sleeping.set(body, false);
+    keepSpriteInside(body);
+
+    const x = body.position.x - sprite.halfW;
+    const y = body.position.y - sprite.halfH;
+    t.e.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) rotate(' + body.angle + 'rad)';
+    t.s.style.transform = 'translate3d(' + (body.position.x - 26) + 'px,' + (body.position.y + 31) + 'px,0)';
+  });
+
+  nativeRAF(matterLoop);
+}
+nativeRAF(matterLoop);
+</script>
+</html>
