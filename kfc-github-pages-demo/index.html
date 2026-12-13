@@ -7,7 +7,7 @@ const hint = document.querySelector('#hint');
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
 /* 传感器输入：默认重力始终向屏幕下方，motion 只提供倾斜增量。 */
-const sensor = { x: 0, y: 0, targetX: 0, targetY: 0, base: null, active: false, attached: false };
+const sensor = { x: 0, y: 0, targetX: 0, targetY: 0, base: null, source: null, attached: false };
 let audioContext, lastHit = 0;
 
 const toySetup = [
@@ -39,38 +39,55 @@ function hit(strength) {
   osc.stop(audioContext.currentTime + .07);
 }
 
-function attachMotion() {
+function attachSensors() {
   if (sensor.attached) return;
   sensor.attached = true;
 
+  /* gamma = 左右倾斜，beta = 前后倾斜；这是 iPhone 上最直接的全方向姿态输入。 */
+  window.addEventListener('deviceorientation', event => {
+    if (!Number.isFinite(event.gamma) || !Number.isFinite(event.beta)) return;
+    sensor.source = 'orientation';
+    if (!sensor.base) sensor.base = { gamma: event.gamma, beta: event.beta };
+
+    const x = clamp((event.gamma - sensor.base.gamma) / 20, -1, 1);
+    const y = clamp((event.beta - sensor.base.beta) / 20, -1, 1);
+    sensor.targetX = Math.abs(x) < .055 ? 0 : x;
+    sensor.targetY = Math.abs(y) < .055 ? 0 : -y;
+  }, { passive: true });
+
+  /* Android / 部分浏览器对 orientation 不稳定时，以 motion 作为兜底。 */
   window.addEventListener('devicemotion', event => {
+    if (sensor.source === 'orientation') return;
     const a = event.accelerationIncludingGravity;
     if (!a || !Number.isFinite(a.x) || !Number.isFinite(a.y)) return;
-
-    /* 首帧仅作校准；不把正常手持偏差变成横向重力。 */
+    sensor.source = 'motion';
     if (!sensor.base) sensor.base = { x: a.x, y: a.y };
-    const x = clamp((a.x - sensor.base.x) / 5.8, -1, 1);
-    const y = clamp(-(a.y - sensor.base.y) / 6.8, -.7, .7);
 
-    /* 小于约 3° 的变化视为手持噪声。 */
-    sensor.targetX = Math.abs(x) < .10 ? 0 : x;
-    sensor.targetY = Math.abs(y) < .10 ? 0 : y;
-    sensor.active = true;
+    const x = clamp((a.x - sensor.base.x) / 5.8, -1, 1);
+    const y = clamp(-(a.y - sensor.base.y) / 6.8, -1, 1);
+    sensor.targetX = Math.abs(x) < .075 ? 0 : x;
+    sensor.targetY = Math.abs(y) < .075 ? 0 : y;
   }, { passive: true });
 }
-
 btn.onclick = async () => {
   try {
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const permission = await DeviceOrientationEvent.requestPermission();
+      if (permission !== 'granted') throw new Error('orientation permission');
+    }
     if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
       const permission = await DeviceMotionEvent.requestPermission();
-      if (permission !== 'granted') throw new Error('permission');
+      if (permission !== 'granted') throw new Error('motion permission');
     }
     audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
     await audioContext.resume();
     sensor.base = null;
-    attachMotion();
+    sensor.source = null;
+    sensor.targetX = 0;
+    sensor.targetY = 0;
+    attachSensors();
     btn.textContent = '重力感应已开启';
-    hint.textContent = '已校准姿态 · 轻倾斜即可推动萌粒，静止后会自然停靠';
+    hint.textContent = '已校准姿态 · 左右、前后倾斜都可推动萌粒';
   } catch (error) {
     hint.textContent = '未获得传感器权限，请在浏览器允许“动作与方向访问”';
   }
@@ -135,8 +152,9 @@ function render(now) {
   sensor.y += (sensor.targetY - sensor.y) * .075;
   const inputX = Math.abs(sensor.x) < .025 ? 0 : sensor.x;
   const inputY = Math.abs(sensor.y) < .025 ? 0 : sensor.y;
-  const targetGravityX = inputX * .88;
-  const targetGravityY = .72 + inputY * .28;
+  /* beta / gamma 均可明显改变方向；纵向输入足以抵消或反转默认下落。 */
+  const targetGravityX = inputX * .92;
+  const targetGravityY = .72 + inputY * 1.05;
   engine.gravity.x += (targetGravityX - engine.gravity.x) * .10;
   engine.gravity.y += (targetGravityY - engine.gravity.y) * .10;
 
