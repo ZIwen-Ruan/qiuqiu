@@ -7,32 +7,50 @@ function step(){let W=box.clientWidth,H=box.clientHeight;g.x+=(raw.x-g.x)*.16;g.
 btn.onclick=async()=>{try{if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!='granted')throw 0;ac=ac||new(window.AudioContext||window.webkitAudioContext)();await ac.resume();zero=null;window.addEventListener('deviceorientation',e=>{if(!zero)zero={x:e.gamma||0,y:e.beta||0};raw.x=clamp(((e.gamma||0)-zero.x)/25,-1,1);raw.y=clamp(((e.beta||0)-zero.y)/32+.2,-.18,1)},{passive:true});btn.textContent='重力感应已开启';hint.textContent='已校准姿态 · 萌粒碰撞与亚克力高光会同步响应'}catch(e){hint.textContent='未获得传感器权限，请在浏览器允许“动作与方向访问”'}}
 </script><script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
 <script>
-/* Matter.js：物理中心与 PNG 视觉中心统一，避免底部裁切 */
+/*
+  真实 Matter.js 容器：
+  - 四面为静态碰撞墙体，不再逐帧手动夹位置
+  - PNG 以自身 64×76 中心渲染，墙体预留完整图片的安全边距
+  - 引擎静止时自动休眠；明显倾斜才主动唤醒
+*/
 const nativeRAF = window.requestAnimationFrame;
 window.requestAnimationFrame = () => 0;
 
-const { Engine, World, Bodies, Body, Events } = Matter;
+const { Engine, World, Bodies, Body, Events, Sleeping } = Matter;
 const engine = Engine.create({
   enableSleeping: true,
-  positionIterations: 10,
-  velocityIterations: 8,
-  constraintIterations: 3
+  positionIterations: 12,
+  velocityIterations: 10,
+  constraintIterations: 4
 });
 engine.gravity.scale = .0029;
 
+const sprite = { width: 64, height: 76, halfW: 32, halfH: 38 };
+const bodyRadius = 31;
+/* 圆形碰撞体抵住墙后，其视觉图片刚好停在可见区域内。 */
+const walls = [
+  Bodies.rectangle(150, -3, 320, 20, { isStatic: true, friction: .9, restitution: .05 }),
+  Bodies.rectangle(150, 333, 320, 20, { isStatic: true, friction: .9, restitution: .05 }),
+  Bodies.rectangle(-9, 165, 20, 350, { isStatic: true, friction: .9, restitution: .05 }),
+  Bodies.rectangle(309, 165, 20, 350, { isStatic: true, friction: .9, restitution: .05 })
+];
+World.add(engine.world, walls);
+
 const physical = toys.map((t, i) => {
   const body = Bodies.circle(
-    [44, 124, 202, 264][i],
+    [46, 122, 202, 258][i],
     [70, 140, 210, 270][i],
-    [22, 29, 25, 27][i],
+    bodyRadius,
     {
-      restitution: [.48, .38, .44, .40][i],
-      friction: .42,
-      frictionAir: .020,
-      density: [.001, .0017, .0012, .0015][i]
+      restitution: [.13, .10, .12, .11][i],
+      friction: .72,
+      frictionStatic: .88,
+      frictionAir: .040,
+      density: [.0010, .0017, .0012, .0015][i],
+      sleepThreshold: 24
     }
   );
-  Body.setAngle(body, [-.25, .15, -.18, .22][i]);
+  Body.setAngle(body, [-.10, .08, -.06, .11][i]);
   World.add(engine.world, body);
   return { t, body };
 });
@@ -46,55 +64,28 @@ Events.on(engine, 'collisionStart', event => {
   });
 });
 
-/* 以 64×76 PNG 的真实中心为基准，而不是以圆形碰撞半径定位。 */
-const sprite = { halfW: 32, halfH: 38 };
-const safeBounds = {
-  left: sprite.halfW,
-  right: 300 - sprite.halfW,
-  top: sprite.halfH,
-  bottom: 330 - sprite.halfH
-};
-
-function keepSpriteInside(body) {
-  let { x, y } = body.position;
-  let { x: vx, y: vy } = body.velocity;
-  let hitEdge = false;
-
-  if (x < safeBounds.left) { x = safeBounds.left; vx = Math.abs(vx) * .42; hitEdge = true; }
-  if (x > safeBounds.right) { x = safeBounds.right; vx = -Math.abs(vx) * .42; hitEdge = true; }
-  if (y < safeBounds.top) { y = safeBounds.top; vy = Math.abs(vy) * .42; hitEdge = true; }
-  if (y > safeBounds.bottom) { y = safeBounds.bottom; vy = -Math.abs(vy) * .42; hitEdge = true; }
-
-  if (hitEdge) {
-    Body.setPosition(body, { x, y });
-    Body.setVelocity(body, { x: vx, y: vy });
-  }
-}
-
 let lastMatterFrame = performance.now();
 function matterLoop(now) {
   const dt = Math.min(32, now - lastMatterFrame);
   lastMatterFrame = now;
 
-  /* 传感器中性姿态的微小噪声不参与物理计算。 */
+  /* 忽略中性姿态下的陀螺仪噪声。 */
   const neutralY = .2;
   const targetX = Math.abs(raw.x) < .035 ? 0 : raw.x;
   const targetY = Math.abs(raw.y - neutralY) < .04 ? neutralY : raw.y;
-  const deviceIsStill = targetX === 0 && targetY === neutralY;
+  const deviceIsTilted = targetX !== 0 || targetY !== neutralY;
 
   engine.gravity.x += (targetX - engine.gravity.x) * .18;
   engine.gravity.y += (targetY - engine.gravity.y) * .18;
+
+  /* 仅在真实倾斜时唤醒已休眠的物体，静止状态交给引擎稳定。 */
+  if (deviceIsTilted) {
+    physical.forEach(({ body }) => Sleeping.set(body, false));
+  }
+
   Engine.update(engine, dt || 16.666);
 
   physical.forEach(({ t, body }) => {
-    keepSpriteInside(body);
-
-    /* 静止姿态下清除残余线速度和角速度，避免 PNG 原地抖动。 */
-    if (deviceIsStill && body.speed < .10 && Math.abs(body.angularVelocity) < .006) {
-      Body.setVelocity(body, { x: 0, y: 0 });
-      Body.setAngularVelocity(body, 0);
-    }
-
     const x = body.position.x - sprite.halfW;
     const y = body.position.y - sprite.halfH;
     t.e.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) rotate(' + body.angle + 'rad)';
