@@ -7,7 +7,7 @@ const hint = document.querySelector('#hint');
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
 /* 传感器输入：默认重力始终向屏幕下方，motion 只提供倾斜增量。 */
-const sensor = { x: 0, y: 0, targetX: 0, targetY: 0, base: null, source: null, attached: false };
+const sensor = { x: 0, y: 0, targetX: 0, targetY: 0, base: null, source: null, attached: false, received: false };
 let audioContext, lastHit = 0;
 
 const toySetup = [
@@ -53,6 +53,10 @@ function attachSensors() {
     const y = clamp((event.beta - sensor.base.beta) / 20, -1, 1);
     sensor.targetX = Math.abs(x) < .055 ? 0 : x;
     sensor.targetY = Math.abs(y) < .055 ? 0 : -y;
+    if (!sensor.received) {
+      sensor.received = true;
+      hint.textContent = '姿态数据已连接 · 左右、前后倾斜都可推动萌粒';
+    }
   }, { passive: true });
 
   /* Android / 部分浏览器对 orientation 不稳定时，以 motion 作为兜底。 */
@@ -71,25 +75,27 @@ function attachSensors() {
 }
 btn.onclick = async () => {
   try {
+    /* 先注册监听器；Safari 只为实际采用的 orientation 请求一次权限。 */
+    attachSensors();
     if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
       const permission = await DeviceOrientationEvent.requestPermission();
       if (permission !== 'granted') throw new Error('orientation permission');
-    }
-    if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
+    } else if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
       const permission = await DeviceMotionEvent.requestPermission();
       if (permission !== 'granted') throw new Error('motion permission');
     }
+
     audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
     await audioContext.resume();
     sensor.base = null;
     sensor.source = null;
     sensor.targetX = 0;
     sensor.targetY = 0;
-    attachSensors();
+    sensor.received = false;
     btn.textContent = '重力感应已开启';
-    hint.textContent = '已校准姿态 · 左右、前后倾斜都可推动萌粒';
+    hint.textContent = '等待姿态数据… 请轻微左右或前后倾斜手机';
   } catch (error) {
-    hint.textContent = '未获得传感器权限，请在浏览器允许“动作与方向访问”';
+    hint.textContent = '未获得方向权限，请在 Safari 的网站设置中允许“动作与方向访问”';
   }
 };
 </script><script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
