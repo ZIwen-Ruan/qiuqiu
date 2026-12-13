@@ -1,8 +1,116 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>KFC 我的萌粒墙</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f1e1d9;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#572f13}.app{max-width:430px;min-height:100dvh;margin:auto;background:#faece5;overflow:hidden}.head{height:146px;padding:calc(env(safe-area-inset-top) + 12px) 18px 0;background:#faf8f3}.top{display:flex;justify-content:space-between;align-items:center}.round{width:42px;height:42px;border:0;border-radius:50%;background:#fff;font-size:26px}.brand{font-weight:900;color:#e40030;font-size:23px}.brand span{font-size:16px;color:#20252b;margin-left:4px}.tabs{display:flex;gap:4px;margin-top:39px;overflow:hidden}.tabs>*{white-space:nowrap;padding:11px 16px;background:#fbf6eb;border-radius:10px 10px 0 0}.tabs b{background:#fff;color:#e40030}.bar{height:62px;display:flex;justify-content:flex-end;align-items:center;padding:0 14px}.bar button{border:0;border-radius:18px;padding:8px 13px;background:#e40030;color:#fff;font-weight:800}.cab{width:336px;height:404px;max-width:calc(100vw - 38px);margin:auto;position:relative}.box{position:absolute;left:18px;top:33px;width:300px;height:330px;overflow:hidden;border-radius:15px;background:linear-gradient(135deg,#f1d9d9,#ead5d8 54%,#f5dfe0);box-shadow:inset 0 0 70px #cf8f9b2c}.toy{position:absolute;width:64px;height:76px;object-fit:contain;filter:drop-shadow(0 5px 4px #51302c38);will-change:transform}.shadow{position:absolute;width:52px;height:13px;border-radius:50%;background:#6d373835;filter:blur(5px);will-change:transform}.shell{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}.glint{position:absolute;inset:19px 18px 40px;z-index:5;pointer-events:none;border-radius:19px;overflow:hidden;mix-blend-mode:screen}.glint:before{content:"";position:absolute;inset:-30%;background:linear-gradient(125deg,transparent 37%,#ffffff0b 44%,#ffffff6e 49%,#ffffff15 55%,transparent 63%);transform:translate3d(var(--x),var(--y),0)}.glint:after{content:"";position:absolute;inset:2px;border:1px solid #fff7;border-radius:16px;box-shadow:inset 0 0 12px #eec6ff55;transform:translate3d(calc(var(--x)*.3),calc(var(--y)*.3),0)}.hint{text-align:center;font-size:13px;margin:10px;color:#795b49}</style><main class="app"><header class="head"><div class="top"><button class="round">‹</button><div class="brand">KFC<span>玩具柜</span></div><button class="round">↗</button></div><div class="tabs"><b>我的玩具柜</b><span>玩心派对</span><span>DIMOO</span></div></header><div class="bar"><button id="sensor">开启重力感应</button></div><div class="cab"><div id="box" class="box"></div><img class="shell" src="acrylic-shell.png"><div id="glint" class="glint"></div></div><p id="hint" class="hint">点击按钮校准角度，再倾斜手机体验重力与亚克力反光</p></main><script>
-const box=document.querySelector('#box'),G=document.querySelector('#glint'),btn=document.querySelector('#sensor'),hint=document.querySelector('#hint'),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));let raw={x:0,y:.38},g={x:0,y:.38},shine={x:0,y:0},zero,last=performance.now(),acc=0,ac,lastHit=0;const spec=[[23,.72,.986,.993,.48],[29,1.32,.981,.989,.38],[25,.94,.984,.991,.44],[27,1.15,.982,.990,.4]],pos=[[42,66,.9,.12,-20,.032],[122,135,-.45,.38,11,-.021],[198,203,.31,-.31,-14,.026],[258,266,-.63,.22,17,-.029]];
-const toys=['toy-1.png','toy-2.png','toy-3.png','toy-4.png'].map((src,i)=>{let e=new Image,s=document.createElement('i'),p=pos[i],v=spec[i];e.src=src;e.className='toy';s.className='shadow';box.append(s,e);return{e,s,x:p[0],y:p[1],vx:p[2],vy:p[3],a:p[4],w:0,r:v[0],m:v[1],d:v[2],sd:v[3],re:v[4]}});
-function hit(n){if(!ac||ac.state!='running'||n<.32||performance.now()-lastHit<85)return;lastHit=performance.now();let o=ac.createOscillator(),v=ac.createGain();o.type='sine';o.frequency.value=280+clamp(n*330,0,600);v.gain.setValueAtTime(.045,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.075);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}
-function step(){let W=box.clientWidth,H=box.clientHeight;g.x+=(raw.x-g.x)*.16;g.y+=(raw.y-g.y)*.16;for(let a of toys){a.vx+=g.x*.26;a.vy+=g.y*.26;a.vx*=a.d;a.vy*=a.d;a.x+=a.vx;a.y+=a.vy;a.a+=a.w;a.w*=a.sd;if(a.x<a.r||a.x>W-a.r){a.x=clamp(a.x,a.r,W-a.r);hit(Math.abs(a.vx));a.vx*=-a.re;a.w+=a.vy*.021}if(a.y<a.r||a.y>H-a.r-9){a.y=clamp(a.y,a.r,H-a.r-9);hit(Math.abs(a.vy));a.vy*=-a.re;a.w-=a.vx*.021}if(Math.abs(a.vx)<.018&&Math.abs(a.vy)<.03&&Math.abs(a.w)<.012){a.vx=0;a.vy=0;a.w=0}}for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){let a=toys[i],b=toys[j],x=b.x-a.x,y=b.y-a.y,l=Math.hypot(x,y)||1,R=a.r+b.r;if(l<R){let X=x/l,Y=y/l,ma=1/a.m,mb=1/b.m,o=R-l+.5;a.x-=X*o*ma/(ma+mb);a.y-=Y*o*ma/(ma+mb);b.x+=X*o*mb/(ma+mb);b.y+=Y*o*mb/(ma+mb);let q=(b.vx-a.vx)*X+(b.vy-a.vy)*Y;if(q<0){let p=-(1+Math.min(a.re,b.re))*q/(ma+mb);a.vx-=p*X*ma;a.vy-=p*Y*ma;b.vx+=p*X*mb;b.vy+=p*Y*mb;a.w-=p*.022;b.w+=p*.022;hit(Math.abs(p))}}}for(let a of toys){a.e.style.transform='translate3d('+(a.x-a.r)+'px,'+(a.y-a.r)+'px,0) rotate('+a.a+'deg)';a.s.style.transform='translate3d('+(a.x-26)+'px,'+(a.y+a.r-7)+'px,0)'}}function loop(t){acc+=Math.min(42,t-last);last=t;while(acc>=8.333){step();acc-=8.333}shine.x+=(raw.x*11-shine.x)*.065;shine.y+=(raw.y*8-shine.y)*.065;G.style.setProperty('--x',shine.x+'px');G.style.setProperty('--y',shine.y+'px');requestAnimationFrame(loop)}requestAnimationFrame(loop);
-btn.onclick=async()=>{try{if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!='granted')throw 0;ac=ac||new(window.AudioContext||window.webkitAudioContext)();await ac.resume();zero=null;window.addEventListener('deviceorientation',e=>{if(!zero)zero={x:e.gamma||0,y:e.beta||0};raw.x=clamp(((e.gamma||0)-zero.x)/25,-1,1);raw.y=clamp(((e.beta||0)-zero.y)/32+.2,-.18,1)},{passive:true});btn.textContent='重力感应已开启';hint.textContent='已校准姿态 · 萌粒碰撞与亚克力高光会同步响应'}catch(e){hint.textContent='未获得传感器权限，请在浏览器允许“动作与方向访问”'}}
+*{box-sizing:border-box}body{margin:0;background:#f1e1d9;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#572f13}.app{max-width:430px;min-height:100dvh;margin:auto;background:#faece5;overflow:hidden}.head{height:146px;padding:calc(env(safe-area-inset-top) + 12px) 18px 0;background:#faf8f3}.top{display:flex;justify-content:space-between;align-items:center}.round{width:42px;height:42px;border:0;border-radius:50%;background:#fff;font-size:26px}.brand{font-weight:900;color:#e40030;font-size:23px}.brand span{font-size:16px;color:#20252b;margin-left:4px}.tabs{display:flex;gap:4px;margin-top:39px;overflow:hidden}.tabs>*{white-space:nowrap;padding:11px 16px;background:#fbf6eb;border-radius:10px 10px 0 0}.tabs b{background:#fff;color:#e40030}.bar{height:62px;display:flex;justify-content:flex-end;align-items:center;padding:0 14px}.bar button{border:0;border-radius:18px;padding:8px 13px;background:#e40030;color:#fff;font-weight:800}.cab{width:336px;height:404px;max-width:calc(100vw - 38px);margin:auto;position:relative}.box{position:absolute;left:18px;top:33px;width:300px;height:330px;overflow:hidden;border-radius:15px;background:linear-gradient(135deg,#f1d9d9,#ead5d8 54%,#f5dfe0);box-shadow:inset 0 0 70px #cf8f9b2c}.toy{position:absolute;width:64px;height:76px;object-fit:contain;filter:drop-shadow(0 5px 4px #51302c38);will-change:transform}.shadow{display:none;position:absolute;width:52px;height:13px;border-radius:50%;background:#6d373835;filter:blur(5px);will-change:transform}.shell{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}.glint{position:absolute;inset:19px 18px 40px;z-index:5;pointer-events:none;border-radius:19px;overflow:hidden;mix-blend-mode:screen}.glint:before{content:"";position:absolute;inset:-30%;background:linear-gradient(125deg,transparent 37%,#ffffff0b 44%,#ffffff6e 49%,#ffffff15 55%,transparent 63%);transform:translate3d(var(--x),var(--y),0)}.glint:after{content:"";position:absolute;inset:2px;border:1px solid #fff7;border-radius:16px;box-shadow:inset 0 0 12px #eec6ff55;transform:translate3d(calc(var(--x)*.3),calc(var(--y)*.3),0)}.hint{text-align:center;font-size:13px;margin:10px;color:#795b49}</style><main class="app"><header class="head"><div class="top"><button class="round">‹</button><div class="brand">KFC<span>玩具柜</span></div><button class="round">↗</button></div><div class="tabs"><b>我的玩具柜</b><span>玩心派对</span><span>DIMOO</span></div></header><div class="bar"><button id="sensor">开启重力感应</button></div><div class="cab"><div id="box" class="box"></div><img class="shell" src="acrylic-shell.png"><div id="glint" class="glint"></div></div><p id="hint" class="hint">点击按钮校准角度，再倾斜手机体验重力与亚克力反光</p></main><script>
+const box=document.querySelector('#box'),G=document.querySelector('#glint'),btn=document.querySelector('#sensor'),hint=document.querySelector('#hint');
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+let raw={x:0,y:.34},gravity={x:0,y:.34},shine={x:0,y:0},zero=null,last=performance.now(),acc=0,ac,lastHit=0,sensorAttached=false;
+
+const setup=[
+  {src:'toy-1.png',x:42,y:66,vx:.42,vy:.06,r:24,m:.84,drag:.976,re:.30,pull:.82,shear:-.040,rest:-7},
+  {src:'toy-2.png',x:122,y:135,vx:-.30,vy:.25,r:28,m:1.28,drag:.970,re:.25,pull:1.06,shear:.028,rest:4},
+  {src:'toy-3.png',x:198,y:203,vx:.22,vy:-.22,r:25,m:.96,drag:.974,re:.28,pull:.93,shear:-.024,rest:-3},
+  {src:'toy-4.png',x:258,y:266,vx:-.38,vy:.16,r:27,m:1.12,drag:.972,re:.26,pull:1.00,shear:.035,rest:6}
+];
+const toys=setup.map(data=>{
+  const e=new Image();
+  e.src=data.src;e.className='toy';box.append(e);
+  return {...data,e,w:0,angle:data.rest};
+});
+
+function hit(speed){
+  if(!ac||ac.state!=='running'||speed<.44||performance.now()-lastHit<92)return;
+  lastHit=performance.now();
+  const o=ac.createOscillator(),v=ac.createGain();
+  o.type='sine';o.frequency.value=260+clamp(speed*190,0,310);
+  v.gain.setValueAtTime(.035,ac.currentTime);
+  v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.07);
+  o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.075);
+}
+
+/* 每个 PNG 以真实中心定位，物理半径只用于相互碰撞。 */
+function constrain(a,W,H){
+  const left=32,right=W-32,top=38,bottom=H-38;
+  if(a.x<left){a.x=left;a.vx=Math.abs(a.vx)*a.re;a.w+=a.vy*.006;hit(Math.abs(a.vx))}
+  if(a.x>right){a.x=right;a.vx=-Math.abs(a.vx)*a.re;a.w+=a.vy*.006;hit(Math.abs(a.vx))}
+  if(a.y<top){a.y=top;a.vy=Math.abs(a.vy)*a.re;a.w-=a.vx*.006;hit(Math.abs(a.vy))}
+  if(a.y>bottom){a.y=bottom;a.vy=-Math.abs(a.vy)*a.re;a.w-=a.vx*.006;hit(Math.abs(a.vy))}
+}
+
+function step(){
+  const W=box.clientWidth,H=box.clientHeight;
+  gravity.x+=(raw.x-gravity.x)*.09;
+  gravity.y+=(raw.y-gravity.y)*.09;
+
+  for(const a of toys){
+    /* 质量、阻尼和微小切向差异让四个玩具不再同步成一条线。 */
+    const fx=gravity.x*a.pull+gravity.y*a.shear;
+    const fy=gravity.y*a.pull-gravity.x*a.shear;
+    a.vx=clamp((a.vx+fx*.19)*a.drag,-3.2,3.2);
+    a.vy=clamp((a.vy+fy*.19)*a.drag,-3.2,3.2);
+    a.x+=a.vx;a.y+=a.vy;
+    constrain(a,W,H);
+  }
+
+  for(let i=0;i<toys.length;i++) for(let j=i+1;j<toys.length;j++){
+    const a=toys[i],b=toys[j],dx=b.x-a.x,dy=b.y-a.y;
+    const dist=Math.hypot(dx,dy)||1,minimum=a.r+b.r;
+    if(dist>=minimum)continue;
+    const nx=dx/dist,ny=dy/dist,invA=1/a.m,invB=1/b.m;
+    const overlap=minimum-dist+.8;
+    a.x-=nx*overlap*invA/(invA+invB);a.y-=ny*overlap*invA/(invA+invB);
+    b.x+=nx*overlap*invB/(invA+invB);b.y+=ny*overlap*invB/(invA+invB);
+    const approaching=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+    if(approaching<0){
+      const impulse=-(1+Math.min(a.re,b.re))*approaching/(invA+invB);
+      a.vx-=impulse*nx*invA;a.vy-=impulse*ny*invA;
+      b.vx+=impulse*nx*invB;b.vy+=impulse*ny*invB;
+      a.w=clamp(a.w-impulse*.010,-.9,.9);b.w=clamp(b.w+impulse*.010,-.9,.9);
+      hit(Math.abs(impulse));
+    }
+    constrain(a,W,H);constrain(b,W,H);
+  }
+
+  for(const a of toys){
+    a.w*=.82;
+    if(Math.abs(a.vx)<.018&&Math.abs(a.vy)<.022&&Math.abs(a.w)<.008){a.vx=0;a.vy=0;a.w=0}
+    const motionAngle=clamp(a.w*12+a.vx*1.6-a.vy*.5,-11,11);
+    a.angle+=(a.rest+motionAngle-a.angle)*.13;
+    a.e.style.transform='translate3d('+(a.x-32)+'px,'+(a.y-38)+'px,0) rotate('+a.angle+'deg)';
+  }
+}
+
+function loop(now){
+  acc+=Math.min(38,now-last);last=now;
+  while(acc>=8.333){step();acc-=8.333}
+  shine.x+=(raw.x*10-shine.x)*.06;shine.y+=((raw.y-.34)*8-shine.y)*.06;
+  G.style.setProperty('--x',shine.x+'px');G.style.setProperty('--y',shine.y+'px');
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function attachOrientation(){
+  if(sensorAttached)return;sensorAttached=true;
+  window.addEventListener('deviceorientation',event=>{
+    if(!zero)zero={x:event.gamma||0,y:event.beta||0};
+    const x=clamp(((event.gamma||0)-zero.x)/25,-1,1);
+    const y=clamp(((event.beta||0)-zero.y)/27,-.85,.85);
+    /* 小死区过滤手持噪声；默认仍向下沉降。 */
+    raw.x=Math.abs(x)<.035?0:x;
+    raw.y=Math.abs(y)<.035?.34:clamp(.34+y,-.55,1);
+  },{passive:true});
+}
+
+btn.onclick=async()=>{
+  try{
+    if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission){
+      const permission=await DeviceOrientationEvent.requestPermission();
+      if(permission!=='granted')throw new Error('permission');
+    }
+    ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+    await ac.resume();zero=null;attachOrientation();
+    btn.textContent='重力感应已开启';
+    hint.textContent='已校准姿态 · 萌粒会独立散落、碰撞并自然停靠';
+  }catch(error){
+    hint.textContent='未获得传感器权限，请在浏览器允许“动作与方向访问”';
+  }
+};
 </script></html>
